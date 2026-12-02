@@ -1,21 +1,6 @@
 (() => {
   "use strict";
 
-  const gods = [
-    { name: "Зевс", description: "Небо, гром и молнии, верховный владыка" },
-    { name: "Аполлон", description: "Солнечный свет, покровитель искусств" },
-    { name: "Арес", description: "Бог кровавой и жестокой войны" },
-    { name: "Гера", description: "Покровительница брака и семьи" },
-    { name: "Афина", description: "Мудрость, знания и справедливая война" },
-    { name: "Гефест", description: "Бог огня, кузнечного дела и ремесел" },
-    { name: "Посейдон", description: "Владыка моря, повелитель бурь" },
-    { name: "Афродита", description: "Богиня красоты и любви" },
-    { name: "Дионис", description: "Виноделие и растительность" },
-    { name: "Деметра", description: "Богиня плодородия и земледелия" },
-    { name: "Артемида", description: "Охота и все живое в лесах и поля" },
-    { name: "Гестия", description: "Богиня домашнего очага и мира" },
-  ];
-
   const questionText = document.querySelector("#question-text");
   const instruction = document.querySelector("#question-instruction");
   const answers = document.querySelector("#answers");
@@ -23,8 +8,12 @@
   const status = document.querySelector("#quiz-status");
   const questionNumber = document.querySelector("#question-number");
 
-  const recentGods = [];
+  const recentSubjects = [];
   let round = 0;
+
+  function pick(items) {
+    return items[Math.floor(Math.random() * items.length)];
+  }
 
   function shuffle(items) {
     const shuffled = [...items];
@@ -43,25 +32,45 @@
     button.append(label);
   }
 
-  function showQuestion() {
-    const eligibleGods = gods.filter((god) => !recentGods.includes(god));
-    const target = eligibleGods[Math.floor(Math.random() * eligibleGods.length)];
-    recentGods.push(target);
-    if (recentGods.length > 3) {
-      recentGods.shift();
-    }
+  function makeOptions(subject, item, askForItem) {
+    const correct = askForItem ? item.label : subject.name;
+    const options = [correct];
+    const usedTitles = new Set(subject.items.map((entry) => entry.title));
+    const others = shuffle(quizTopic.subjects.filter((other) => other !== subject));
 
-    const askForDescription = Math.random() < 0.5;
-    const promptKey = askForDescription ? "name" : "description";
-    const answerKey = askForDescription ? "description" : "name";
-    const distractors = shuffle(gods.filter((god) => god !== target)).slice(0, 3);
-    const options = shuffle([target, ...distractors]);
-    const correctIndex = options.indexOf(target);
+    for (const other of others) {
+      if (askForItem) {
+        // A shared title cannot serve as a distractor for one of its authors.
+        const available = other.items.filter((entry) => !usedTitles.has(entry.title));
+        if (!available.length) continue;
+        const distractor = pick(available);
+        usedTitles.add(distractor.title);
+        options.push(distractor.label);
+      } else {
+        if (other.items.some((entry) => entry.title === item.title)) continue;
+        options.push(other.name);
+      }
+      if (options.length === 4) break;
+    }
+    return shuffle(options);
+  }
+
+  function showQuestion() {
+    const eligible = quizTopic.subjects.filter((subject) => !recentSubjects.includes(subject));
+    const subject = pick(eligible);
+    recentSubjects.push(subject);
+    if (recentSubjects.length > 3) recentSubjects.shift();
+
+    const askForItem = Math.random() < 0.5;
+    const item = pick(subject.items);
+    const correct = askForItem ? item.label : subject.name;
+    const options = makeOptions(subject, item, askForItem);
+    const correctIndex = options.indexOf(correct);
 
     round += 1;
     questionNumber.textContent = String(round).padStart(2, "0");
-    questionText.textContent = target[promptKey];
-    instruction.textContent = askForDescription ? "Выберите описание" : "Выберите имя";
+    questionText.textContent = askForItem ? subject.name : item.label;
+    instruction.textContent = askForItem ? quizTopic.chooseItem : quizTopic.chooseSubject;
     next.hidden = true;
     status.textContent = "";
 
@@ -72,7 +81,7 @@
 
       const text = document.createElement("span");
       text.className = "answer-text";
-      text.textContent = option[answerKey];
+      text.textContent = option;
       button.append(text);
 
       button.addEventListener("click", () => {
@@ -88,7 +97,7 @@
           status.textContent = "Верно.";
         } else {
           markAnswer(button, false);
-          status.textContent = `Неверно. Правильный ответ: ${target[answerKey]}.`;
+          status.textContent = `Неверно. Правильный ответ: ${correct}.`;
         }
         next.hidden = false;
       });

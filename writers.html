@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f7f3">
+  <meta name="description" content="Свободная тренировка по произведениям русских писателей XIX века.">
+  <title>Русские писатели 19 века. Произведения · HistoryQuest</title>
+  <link rel="icon" href="./assets/column.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./writers-data.js" defer></script>
+  <script src="./writers.js" defer></script>
+  <script src="./quiz.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="./index.html" aria-label="HistoryQuest — главная">
+        <img src="./assets/column.svg" width="39" height="39" alt="">
+        <span>History<span class="brand-accent">Quest</span></span>
+      </a>
+      <nav aria-label="Основная навигация">
+        <a class="nav-link" href="./index.html">
+          <span class="grid-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          Темы
+        </a>
+      </nav>
+    </div>
+  </header>
+  <main class="training">
+    <p class="training-topic">Русские писатели 19 века. Произведения</p>
+    <section class="question-card" aria-labelledby="question-text">
+      <div class="question-top">
+        <p class="era">Вопрос <span id="question-number">01</span></p>
+      </div>
+      <h1 id="question-text" tabindex="-1"></h1>
+      <p id="question-instruction" class="instruction"></p>
+      <div id="answers" aria-labelledby="question-instruction"></div>
+      <p id="quiz-status" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+      <button id="next" class="next-button" type="button" hidden>Следующий</button>
+      <noscript>Чтобы отвечать на вопросы, включите JavaScript в браузере.</noscript>
+    </section>
+  </main>
+</body>
+</html>
