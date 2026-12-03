@@ -23,13 +23,13 @@ const quizTopic = (() => {
     return aliases.get(name) ?? name;
   }
 
-  function makeCharacter({ name, description }, work) {
+  function makeCharacter({ name, description, gender, kind = "person" }, work) {
     const forms = name.replace(/\s*\((?:образ|автор-критик|герой разбираемой пьесы)\)/iu, "")
       .split(/[,()]/u).map(normalize).filter(Boolean);
     const key = characterKey(forms[0], work);
     // The two tsareviches have the same visible label and should not appear in consecutive rounds.
     const repeatKey = forms[0] === "царевич федор" ? "федор иоаннович" : key;
-    return { name, description, forms, key, repeatKey, clue: normalize(description) };
+    return { name, description, gender, kind, forms, key, repeatKey, clue: normalize(description) };
   }
 
   function hasOverlappingName(first, second) {
@@ -64,7 +64,9 @@ const quizTopic = (() => {
 
   const stories = window.HEROES_DATA.map(({ author, work, characters }) => {
     const cast = characters.map((character) => makeCharacter(character, work));
-    return { author, characters: cast, ...storyContext(author, work, cast) };
+    const eligible = cast.filter((hero) => hero.kind !== "other" &&
+      (hero.gender === "male" || hero.gender === "female"));
+    return { author, characters: eligible, ...storyContext(author, work, cast) };
   });
   const heroes = new Map();
 
@@ -82,6 +84,7 @@ const quizTopic = (() => {
 
     function addCharacters(otherStory) {
       for (const candidate of shuffle(otherStory.characters)) {
+        if (candidate.gender !== hero.gender || candidate.kind !== hero.kind) continue;
         if (candidate.clue === hero.clue || options.some((option) => option.key === candidate.key)) continue;
         if (otherStory !== story && [...story.characters, ...options].some((other) => hasOverlappingName(other, candidate))) {
           continue;
