@@ -2,6 +2,7 @@
   "use strict";
 
   const questionText = document.querySelector("#question-text");
+  const questionContext = document.querySelector("#question-context");
   const instruction = document.querySelector("#question-instruction");
   const answers = document.querySelector("#answers");
   const next = document.querySelector("#next");
@@ -55,22 +56,38 @@
     return shuffle(options);
   }
 
+  function makePairQuestion(subject) {
+    const askForItem = Math.random() < 0.5;
+    const item = pick(subject.items);
+    const correct = askForItem ? item.label : subject.name;
+    return {
+      text: askForItem ? subject.name : item.label,
+      instruction: askForItem ? quizTopic.chooseItem : quizTopic.chooseSubject,
+      correct,
+      options: makeOptions(subject, item, askForItem),
+    };
+  }
+
+  const makeQuestion = quizTopic.makeQuestion ?? makePairQuestion;
+
   function showQuestion() {
     const eligible = quizTopic.subjects.filter((subject) => !recentSubjects.includes(subject));
     const subject = pick(eligible);
     recentSubjects.push(subject);
     if (recentSubjects.length > 3) recentSubjects.shift();
 
-    const askForItem = Math.random() < 0.5;
-    const item = pick(subject.items);
-    const correct = askForItem ? item.label : subject.name;
-    const options = makeOptions(subject, item, askForItem);
+    const question = makeQuestion(subject, { pick, shuffle });
+    const { options, correct } = question;
     const correctIndex = options.indexOf(correct);
 
     round += 1;
     questionNumber.textContent = String(round).padStart(2, "0");
-    questionText.textContent = askForItem ? subject.name : item.label;
-    instruction.textContent = askForItem ? quizTopic.chooseItem : quizTopic.chooseSubject;
+    if (questionContext) {
+      questionContext.textContent = question.context;
+      questionContext.hidden = !question.context;
+    }
+    questionText.textContent = question.text;
+    instruction.textContent = question.instruction;
     next.hidden = true;
     status.textContent = "";
 
@@ -98,6 +115,10 @@
         } else {
           markAnswer(button, false);
           status.textContent = `Неверно. Правильный ответ: ${correct}.`;
+        }
+        if (questionContext && question.source) {
+          questionContext.textContent = question.source;
+          questionContext.hidden = false;
         }
         next.hidden = false;
       });
